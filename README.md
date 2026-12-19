@@ -30,8 +30,8 @@ dart --version
 scloud --version
 
 # Clone the repository.
-git clone https://github.com/CodArtist/random-ideas-api.git
-cd random-ideas-api/hello_serverpod_server
+git clone https://github.com/CodArtist/ServerPod-Hackathon.git
+cd ServerPod-Hackathon/hello_serverpod_server
 
 # Set your Cloud token and a globally unique project ID.
 export SERVERPOD_CLOUD_TOKEN='your-serverpod-token'
@@ -62,8 +62,8 @@ dart --version
 scloud --version
 
 # Clone the repository.
-git clone https://github.com/CodArtist/random-ideas-api.git
-cd random-ideas-api\hello_serverpod_server
+git clone https://github.com/CodArtist/ServerPod-Hackathon.git
+cd ServerPod-Hackathon\hello_serverpod_server
 
 # Set your Cloud token and a globally unique project ID.
 $env:SERVERPOD_CLOUD_TOKEN = "your-serverpod-token"
