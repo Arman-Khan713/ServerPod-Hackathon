@@ -1,0 +1,6 @@
+class: Idea
+table: idea
+fields:
+  title: String
+  category: String
+  createdAt: DateTime
