@@ -6,7 +6,7 @@ This project deploys the Serverpod API and its PostgreSQL database to Serverpod 
 
 ## Prerequisites
 
-- Git and access to this private GitHub repository.
+- Git.
 - A Serverpod Cloud personal access token.
 - A globally unique Serverpod Cloud project name.
 - Billing configured on the Serverpod Cloud account when required for a Starter project.
