@@ -8,4 +8,7 @@ workspace:
   - hello_serverpod_client
   - hello_serverpod_server
   - hello_serverpod_flutter
+dependencies:
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 

@@ -1,4 +1,26 @@
+account:
+  - register:
+  - login:
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+refreshJwtTokens:
+  - refreshAccessToken:
 idea:
   - create:
   - list:
   - random:
+report:
+  - createReport:
+  - getReports:
+  - updateStatus:

@@ -26,6 +26,7 @@ resolution: workspace
 dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
+  serverpod_auth_idp_flutter: 4.2.0
   cupertino_icons: ^1.0.5
   flutter:
     sdk: flutter
@@ -33,6 +34,10 @@ dependencies:
   hello_serverpod_client:
     path: ../hello_serverpod_client
   serverpod_flutter: 4.2.0
+  image_picker: ^1.2.4
+  geolocator: ^14.0.1
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   # Used for agents to drive the app through the Dart MCP

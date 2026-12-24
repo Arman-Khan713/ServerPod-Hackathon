@@ -32,3 +32,5 @@ formatter:
 analyzer:
   exclude:
     - build/**
+    - web/**
+    - android/**

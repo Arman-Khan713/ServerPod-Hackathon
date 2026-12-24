@@ -1,0 +1,7 @@
+class: UserAccount
+table: user_account
+fields:
+  name: String
+  email: String
+  passwordHash: String
+  createdAt: DateTime

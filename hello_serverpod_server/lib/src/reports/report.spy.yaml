@@ -1,0 +1,13 @@
+
+class: Report
+table: report
+fields:
+  title: String
+  description: String
+  category: String
+  location: String
+  status: String
+  createdAt: DateTime
+  photoBase64: String?
+  latitude: double?
+  longitude: double?

@@ -63,3 +63,7 @@ sessionLogs:
 #  #sameSite: lax # Defaults to "lax", options are "strict" or "none"
 #allowedOrigins:
 #  - http://localhost:8082 # The origin serving your Flutter web app
+
+allowedOrigins:
+  - https://studious-halibut-vpgxg7wwvg5q26vp-8082.app.github.dev
+  - https://studious-halibut-vpgxg7wwvg5q26vp-8083.app.github.dev

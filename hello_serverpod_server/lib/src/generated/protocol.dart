@@ -13,10 +13,20 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:hello_serverpod_server/src/generated/ideas/idea.dart'
     as _iuxbenx8;
+import 'package:hello_serverpod_server/src/generated/reports/report.dart'
+    as _ijarvf7h;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
+import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
+    as _iacs;
+import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
+    as _iais;
+import 'accounts/user_account.dart' as _is67sosn;
 import 'ideas/idea.dart' as _it64ixt2;
+import 'reports/report.dart' as _ihpzd5k3;
+export 'accounts/user_account.dart';
 export 'ideas/idea.dart';
+export 'reports/report.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -24,23 +34,38 @@ class Protocol extends _is.DatabaseSerializationManager
 
   factory Protocol() => _instance;
 
-  static final Protocol _instance = Protocol._();
+  static final Protocol _instance = Protocol._().._registerHostProtocols();
 
   @override
   _is.ProtocolDeserialization get deserializationMetadata =>
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_is67sosn.UserAccount>,
           _is.getType<_it64ixt2.Idea>,
+          _is.getType<_ihpzd5k3.Report>,
+          _is.getType<_is67sosn.UserAccount?>,
           _is.getType<_it64ixt2.Idea?>,
+          _is.getType<_ihpzd5k3.Report?>,
           _is.getType<List<_iuxbenx8.Idea>>,
+          _is.getType<List<_ijarvf7h.Report>>,
         ],
-        modules: const [_isp.Protocol.new],
-        classNames: const ['Idea'],
+        modules: const [
+          _iais.Protocol.new,
+          _iacs.Protocol.new,
+          _isp.Protocol.new,
+        ],
+        classNames: const [
+          'UserAccount',
+          'Idea',
+          'Report',
+        ],
       );
 
   static List<_isp.TableDefinition> get targetTableDefinitions => [
     ..._ownTableDefinitions,
+    ..._iais.Protocol().getOwnTableDefinitions(),
+    ..._iacs.Protocol().getOwnTableDefinitions(),
     ..._isp.Protocol.targetTableDefinitions,
   ];
 
@@ -66,6 +91,120 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'category',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'report',
+      dartName: 'Report',
+      schema: 'public',
+      module: 'hello_serverpod',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'title',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'description',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'category',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'location',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'status',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'photoBase64',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'latitude',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: true,
+          dartType: 'double?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'longitude',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: true,
+          dartType: 'double?',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'user_account',
+      dartName: 'UserAccount',
+      schema: 'public',
+      module: 'hello_serverpod',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'name',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'email',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'passwordHash',
           columnType: _isp.ColumnType.text,
           isNullable: false,
           dartType: 'String',
@@ -107,14 +246,32 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _is67sosn.UserAccount) {
+      return _is67sosn.UserAccount.fromJson(data) as T;
+    }
     if (t == _it64ixt2.Idea) {
       return _it64ixt2.Idea.fromJson(data) as T;
+    }
+    if (t == _ihpzd5k3.Report) {
+      return _ihpzd5k3.Report.fromJson(data) as T;
+    }
+    if (t == _is.getType<_is67sosn.UserAccount?>()) {
+      return (data != null ? _is67sosn.UserAccount.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_it64ixt2.Idea?>()) {
       return (data != null ? _it64ixt2.Idea.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_ihpzd5k3.Report?>()) {
+      return (data != null ? _ihpzd5k3.Report.fromJson(data) : null) as T;
+    }
     if (t == List<_iuxbenx8.Idea>) {
       return (data as List).map((e) => deserialize<_iuxbenx8.Idea>(e)).toList()
+          as T;
+    }
+    if (t == List<_ijarvf7h.Report>) {
+      return (data as List)
+              .map((e) => deserialize<_ijarvf7h.Report>(e))
+              .toList()
           as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
@@ -132,7 +289,9 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _is67sosn.UserAccount => 'UserAccount',
       _it64ixt2.Idea => 'Idea',
+      _ihpzd5k3.Report => 'Report',
       _ => null,
     };
   }
@@ -150,8 +309,24 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _is67sosn.UserAccount():
+        return 'UserAccount';
       case _it64ixt2.Idea():
         return 'Idea';
+      case _ihpzd5k3.Report():
+        return 'Report';
+    }
+    className = _iais.Protocol().getClassNameForObject(data);
+    if (className != null) {
+      return className.contains('.')
+          ? className
+          : 'serverpod_auth_idp.$className';
+    }
+    className = _iacs.Protocol().getClassNameForObject(data);
+    if (className != null) {
+      return className.contains('.')
+          ? className
+          : 'serverpod_auth_core.$className';
     }
     className = _isp.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -166,8 +341,26 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName == 'UserAccount') {
+      return deserialize<_is67sosn.UserAccount>(data['data']);
+    }
     if (dataClassName == 'Idea') {
       return deserialize<_it64ixt2.Idea>(data['data']);
+    }
+    if (dataClassName == 'Report') {
+      return deserialize<_ihpzd5k3.Report>(data['data']);
+    }
+    if (dataClassName.startsWith('serverpod_auth_idp.')) {
+      return _iais.Protocol().deserializeByClassName({
+        ...data,
+        'className': dataClassName.substring(19),
+      });
+    }
+    if (dataClassName.startsWith('serverpod_auth_core.')) {
+      return _iacs.Protocol().deserializeByClassName({
+        ...data,
+        'className': dataClassName.substring(20),
+      });
     }
     if (dataClassName.startsWith('serverpod.')) {
       return _isp.Protocol().deserializeByClassName({
@@ -178,8 +371,25 @@ class Protocol extends _is.DatabaseSerializationManager
     return super.deserializeByClassName(data);
   }
 
+  void _registerHostProtocols() {
+    _iais.Protocol().registerHostProtocol('hello_serverpod', this);
+    _iacs.Protocol().registerHostProtocol('hello_serverpod', this);
+  }
+
   @override
   _is.Table? getTableForType(Type t) {
+    {
+      var table = _iais.Protocol().getTableForType(t);
+      if (table != null) {
+        return table;
+      }
+    }
+    {
+      var table = _iacs.Protocol().getTableForType(t);
+      if (table != null) {
+        return table;
+      }
+    }
     {
       var table = _isp.Protocol().getTableForType(t);
       if (table != null) {
@@ -187,8 +397,12 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
     switch (t) {
+      case _is67sosn.UserAccount:
+        return _is67sosn.UserAccount.t;
       case _it64ixt2.Idea:
         return _it64ixt2.Idea.t;
+      case _ihpzd5k3.Report:
+        return _ihpzd5k3.Report.t;
     }
     return null;
   }
@@ -213,7 +427,10 @@ class Protocol extends _is.DatabaseSerializationManager
       return null;
     }
     try {
-      return _isp.Protocol().mapRecordToJson(record);
+      return _iais.Protocol().mapRecordToJson(record);
+    } catch (_) {}
+    try {
+      return _iacs.Protocol().mapRecordToJson(record);
     } catch (_) {}
     throw Exception('Unsupported record type ${record.runtimeType}');
   }

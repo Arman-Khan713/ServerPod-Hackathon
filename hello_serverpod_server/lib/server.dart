@@ -5,12 +5,53 @@ import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 import 'src/cache_busting.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
+import 'package:serverpod_auth_idp_server/core.dart';
+import 'package:serverpod_auth_idp_server/providers/email.dart';
 
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {
   // Initialize Serverpod. The generated Serverpod class is already connected
   // with your project's generated code.
-  final pod = Serverpod(args);
+  final pod = Serverpod(
+  args,
+  httpResponseHeaders: Headers.build((mh) {
+    mh.accessControlAllowOrigin =
+        AccessControlAllowOriginHeader.origin(
+      origin: Origin.parse(
+  'https://studious-halibut-vpgxg7wwvg5q26vp-8083.app.github.dev',
+),
+    );
+
+    mh.accessControlAllowCredentials = true;
+
+    mh.accessControlAllowMethods =
+        AccessControlAllowMethodsHeader.methods([
+      Method.post,
+    ]);
+  }),
+  httpOptionsResponseHeaders: Headers.build((mh) {
+    mh.accessControlAllowHeaders =
+        AccessControlAllowHeadersHeader.headers([
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'User-Agent',
+      'X-Requested-With',
+      'X-Serverpod-Base-Path',
+      'X-Serverpod-Auth-Mode',
+    ]);
+  }),
+);
+  pod.initializeAuthServices(
+  tokenManagerBuilders: [
+    JwtConfigFromPasswords(),
+  ],
+  identityProviderBuilders: [
+    ServerpodCloudEmailIdpConfig(
+      appDisplayName: 'CivicLens Lite',
+    ),
+  ],
+);
 
   // Serve all files in the web/static relative directory under /web.
   // These are used by the default web page.
