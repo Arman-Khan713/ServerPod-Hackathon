@@ -91,12 +91,25 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Future<void> clearExistingSession() async {
+    if (client.auth.authInfo != null) {
+      final signedOut = await client.auth.signOutDevice();
+
+      if (!signedOut) {
+        throw StateError('Unable to clear the previous session.');
+      }
+
+      currentRole = 'citizen';
+    }
+  }
+
   Future<void> demoLogin(String role) async {
     if (!mounted || isLoading) return;
 
     setState(() => isLoading = true);
 
     try {
+      await clearExistingSession();
       final authSuccess = await client.account.demoLogin(role);
 
       if (authSuccess == null) {
@@ -129,6 +142,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> loginUser() async {
+    if (!mounted || isLoading) return;
+
     if (emailController.text.trim().isEmpty ||
         passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -142,6 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => isLoading = true);
 
     try {
+      await clearExistingSession();
       final authSuccess = await client.account.login(
         emailController.text.trim(),
         passwordController.text,
