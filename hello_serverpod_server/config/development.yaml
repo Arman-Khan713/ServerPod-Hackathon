@@ -54,8 +54,8 @@ sessionLogs:
 # `client.cookieAuth = true`. Requires `allowedOrigins`; browsers from
 # origins not in the list lose cross-origin access, including to public
 # endpoints.
-#authCookie:
-#  secure: false # Cookies require https; relax only for http://localhost
+authCookie:
+  secure: true # Cookies require https; relax only for http://localhost
 #  #name: serverpod_auth # Defaults to "serverpod_auth"
 #  #refreshName: serverpod_auth_refresh # Defaults to "<name>_refresh"
 #  #domain: example.com # Defaults to host-only; set to share across subdomains

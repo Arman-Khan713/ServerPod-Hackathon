@@ -44,16 +44,29 @@ class EndpointAccount extends _isc.EndpointRef {
     },
   );
 
-  _ida.Future<bool> login(
+  _ida.Future<_iacc.AuthSuccess?> login(
     String email,
     String password,
-  ) => caller.callServerEndpoint<bool>(
+  ) => caller.callServerEndpoint<_iacc.AuthSuccess?>(
     'account',
     'login',
     {
       'email': email,
       'password': password,
     },
+  );
+
+  _ida.Future<_iacc.AuthSuccess?> demoLogin(String role) =>
+      caller.callServerEndpoint<_iacc.AuthSuccess?>(
+        'account',
+        'demoLogin',
+        {'role': role},
+      );
+
+  _ida.Future<String> getRole() => caller.callServerEndpoint<String>(
+    'account',
+    'getRole',
+    {},
   );
 }
 
@@ -453,6 +466,18 @@ class EndpointReport extends _isc.EndpointRef {
         'getReports',
         {},
       );
+
+  _ida.Future<List<_i754k3c5.Report>> getNearbyReports(
+    double latitude,
+    double longitude,
+  ) => caller.callServerEndpoint<List<_i754k3c5.Report>>(
+    'report',
+    'getNearbyReports',
+    {
+      'latitude': latitude,
+      'longitude': longitude,
+    },
+  );
 
   _ida.Future<_i754k3c5.Report> updateStatus(
     int reportId,

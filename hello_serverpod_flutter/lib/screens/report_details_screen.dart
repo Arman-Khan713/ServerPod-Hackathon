@@ -1,5 +1,5 @@
-
 import 'dart:convert';
+import '../utils/report_priority.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -30,6 +30,18 @@ class ReportDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final priority = ReportPriority.calculate(
+      category: report.category,
+      status: report.status,
+      createdAt: report.createdAt,
+    );
+
+    final priorityColor = switch (priority.level) {
+      PriorityLevel.high => Colors.red.shade700,
+      PriorityLevel.medium => Colors.orange.shade800,
+      PriorityLevel.low => Colors.green.shade700,
+    };
+
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
@@ -46,7 +58,6 @@ class ReportDetailsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 // REPORT HEADER
                 Card(
                   elevation: 2,
@@ -89,6 +100,92 @@ class ReportDetailsScreen extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // ISSUE TRACKING TIMELINE
+                _sectionTitle('Issue Tracking Timeline'),
+
+                _buildTimeline(),
+
+                const SizedBox(height: 20),
+
+                // EXPLAINABLE SMART PRIORITY
+                _sectionTitle('Smart Priority'),
+
+                Card(
+                  elevation: 1,
+                  color: priorityColor.withValues(alpha: 0.06),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: priorityColor.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.flag_rounded,
+                              color: priorityColor,
+                              size: 24,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              '${priority.label} Priority',
+                              style: TextStyle(
+                                color: priorityColor,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Why this priority?',
+                          style: TextStyle(
+                            color: darkGreen,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          priority.reason,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_outlined,
+                              color: green,
+                              size: 16,
+                            ),
+                            SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Automatically assessed using report category, status and age.',
+                                style: TextStyle(
+                                  color: green,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -143,8 +240,7 @@ class ReportDetailsScreen extends StatelessWidget {
                 // GPS INFORMATION
                 _sectionTitle('GPS Location'),
 
-                if (report.latitude != null &&
-                    report.longitude != null) ...[
+                if (report.latitude != null && report.longitude != null) ...[
                   Card(
                     elevation: 1,
                     shape: RoundedRectangleBorder(
@@ -229,16 +325,16 @@ class ReportDetailsScreen extends StatelessWidget {
                             ],
                           ),
                           ExpandableAttributionLayer(
-  backgroundColor: Colors.white,
-  foregroundColor: Color(0xFF174B38),
-  expandedBuilder: (context) => const Padding(
-    padding: EdgeInsets.all(8),
-    child: Text(
-      '© OpenStreetMap contributors',
-      style: TextStyle(fontSize: 12),
-    ),
-  ),
-),
+                            backgroundColor: Colors.white,
+                            foregroundColor: Color(0xFF174B38),
+                            expandedBuilder: (context) => const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Text(
+                                '© OpenStreetMap contributors',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -267,6 +363,287 @@ class ReportDetailsScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  int get _currentTrackingStage {
+    switch (report.status) {
+      case 'Resolved':
+        return 3;
+      case 'In Progress':
+        return 2;
+      default:
+        return 1;
+    }
+  }
+
+  Widget _buildTimeline() {
+    final current = _currentTrackingStage;
+    final progress = (current + 1) / 4;
+
+    final stages = [
+      (
+        title: 'Report Submitted',
+        description: 'Your civic issue was successfully recorded.',
+        icon: Icons.assignment_turned_in_outlined,
+      ),
+      (
+        title: 'Pending Review',
+        description: 'Waiting for civic attention.',
+        icon: Icons.hourglass_top_rounded,
+      ),
+      (
+        title: 'In Progress',
+        description: 'The issue is being addressed.',
+        icon: Icons.engineering_outlined,
+      ),
+      (
+        title: 'Resolved',
+        description: 'The issue has been marked as resolved.',
+        icon: Icons.task_alt_rounded,
+      ),
+    ];
+
+    final submitted = report.createdAt.toLocal();
+    final submittedText =
+        '${submitted.day.toString().padLeft(2, '0')}/'
+        '${submitted.month.toString().padLeft(2, '0')}/'
+        '${submitted.year}  '
+        '${submitted.hour.toString().padLeft(2, '0')}:'
+        '${submitted.minute.toString().padLeft(2, '0')}';
+
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.route_rounded,
+                  color: green,
+                  size: 26,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Track Your Issue',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      color: darkGreen,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: green.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${(progress * 100).round()}%',
+                    style: const TextStyle(
+                      color: green,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 18),
+
+            LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(10),
+              backgroundColor: Colors.grey.shade200,
+              color: green,
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              '${current + 1} of 4 stages reached',
+              style: TextStyle(
+                color: Colors.grey.shade700,
+                fontSize: 12,
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            for (int i = 0; i < stages.length; i++)
+              _timelineStage(
+                title: stages[i].title,
+                description: stages[i].description,
+                icon: stages[i].icon,
+                isCompleted: i < current,
+                isCurrent: i == current,
+                isLast: i == stages.length - 1,
+                timestamp: i == 0 ? submittedText : null,
+              ),
+
+            const Divider(height: 24),
+
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  color: green,
+                  size: 17,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Timeline reflects the latest recorded status. '
+                    'Only the submission time is stored.',
+                    style: TextStyle(
+                      color: Colors.grey.shade700,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _timelineStage({
+    required String title,
+    required String description,
+    required IconData icon,
+    required bool isCompleted,
+    required bool isCurrent,
+    required bool isLast,
+    String? timestamp,
+  }) {
+    final active = isCompleted || isCurrent;
+    final stageColor = active ? green : Colors.grey.shade500;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 42,
+            child: Column(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? green.withValues(alpha: 0.12)
+                        : Colors.grey.shade100,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isCurrent ? green : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                  child: Icon(
+                    isCompleted ? Icons.check_rounded : icon,
+                    color: stageColor,
+                    size: 21,
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: isCompleted
+                          ? green.withValues(alpha: 0.65)
+                          : Colors.grey.shade300,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 14),
+
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: active ? darkGreen : Colors.grey.shade600,
+                          ),
+                        ),
+                      ),
+                      if (isCurrent)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: green.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Text(
+                            'CURRENT',
+                            style: TextStyle(
+                              color: green,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    description,
+                    style: TextStyle(
+                      color: active
+                          ? Colors.grey.shade700
+                          : Colors.grey.shade500,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (timestamp != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      timestamp,
+                      style: const TextStyle(
+                        color: green,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

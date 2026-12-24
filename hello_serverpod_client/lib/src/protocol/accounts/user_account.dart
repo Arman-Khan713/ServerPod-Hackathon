@@ -20,7 +20,9 @@ abstract class UserAccount
     required this.email,
     required this.passwordHash,
     required this.createdAt,
-  });
+    String? role,
+    this.authUserId,
+  }) : role = role ?? 'citizen';
 
   factory UserAccount({
     int? id,
@@ -28,6 +30,8 @@ abstract class UserAccount
     required String email,
     required String passwordHash,
     required DateTime createdAt,
+    String? role,
+    _isc.UuidValue? authUserId,
   }) = _UserAccountImpl;
 
   factory UserAccount.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -39,6 +43,12 @@ abstract class UserAccount
       createdAt: _isc.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
+      role: jsonSerialization['role'] as String?,
+      authUserId: jsonSerialization['authUserId'] == null
+          ? null
+          : _isc.UuidValueJsonExtension.fromJson(
+              jsonSerialization['authUserId'],
+            ),
     );
   }
 
@@ -55,6 +65,10 @@ abstract class UserAccount
 
   DateTime createdAt;
 
+  String role;
+
+  _isc.UuidValue? authUserId;
+
   /// Returns a shallow copy of this [UserAccount]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -64,6 +78,8 @@ abstract class UserAccount
     String? email,
     String? passwordHash,
     DateTime? createdAt,
+    String? role,
+    _isc.UuidValue? authUserId = const _isc.$UndefinedUuidValue(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -74,6 +90,8 @@ abstract class UserAccount
       'email': email,
       'passwordHash': passwordHash,
       'createdAt': createdAt.toJson(),
+      'role': role,
+      if (authUserId != null) 'authUserId': authUserId?.toJson(),
     };
   }
 
@@ -86,6 +104,8 @@ abstract class UserAccount
       'email': email,
       'passwordHash': passwordHash,
       'createdAt': createdAt.toJson(),
+      'role': role,
+      if (authUserId != null) 'authUserId': authUserId?.toJson(),
     };
   }
 
@@ -104,12 +124,16 @@ class _UserAccountImpl extends UserAccount {
     required String email,
     required String passwordHash,
     required DateTime createdAt,
+    String? role,
+    _isc.UuidValue? authUserId,
   }) : super._(
          id: id,
          name: name,
          email: email,
          passwordHash: passwordHash,
          createdAt: createdAt,
+         role: role,
+         authUserId: authUserId,
        );
 
   /// Returns a shallow copy of this [UserAccount]
@@ -122,6 +146,8 @@ class _UserAccountImpl extends UserAccount {
     String? email,
     String? passwordHash,
     DateTime? createdAt,
+    String? role,
+    _isc.UuidValue? authUserId = const _isc.$UndefinedUuidValue(),
   }) {
     return UserAccount(
       id: id is int? ? id : this.id,
@@ -129,6 +155,10 @@ class _UserAccountImpl extends UserAccount {
       email: email ?? this.email,
       passwordHash: passwordHash ?? this.passwordHash,
       createdAt: createdAt ?? this.createdAt,
+      role: role ?? this.role,
+      authUserId: authUserId is _isc.UndefinedSentinel
+          ? this.authUserId
+          : authUserId,
     );
   }
 }

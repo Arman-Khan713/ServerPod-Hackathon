@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import '../client.dart';
+import '../services/report_access.dart';
 import 'registration_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,11 +20,11 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
-  static const String testerEmail = 'tester@civiclens.com';
-  static const String testerPassword = 'Tester@12345';
-
   bool obscurePassword = true;
   bool isLoading = false;
+  String selectedRole = 'citizen';
+
+  bool get isAdmin => selectedRole == 'admin';
 
   static const green = Color(0xFF246B50);
   static const darkGreen = Color(0xFF174B38);
@@ -33,6 +35,93 @@ class _LoginScreenState extends State<LoginScreen> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  void showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Widget roleCard({
+    required String role,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+  }) {
+    final selected = selectedRole == role;
+
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: isLoading ? null : () => setState(() => selectedRole = role),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? green.withValues(alpha: 0.12) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? green : Colors.black12,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: selected ? darkGreen : Colors.grey),
+              const SizedBox(height: 7),
+              Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: selected ? darkGreen : Colors.black54,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> demoLogin(String role) async {
+    if (!mounted || isLoading) return;
+
+    setState(() => isLoading = true);
+
+    try {
+      final authSuccess = await client.account.demoLogin(role);
+
+      if (authSuccess == null) {
+        showMessage('Unable to access the demo account.');
+        return;
+      }
+
+      await client.auth.updateSignedInUser(authSuccess);
+      await loadCurrentRole();
+
+      if (!mounted) return;
+
+      if (currentRole != role) {
+        await client.auth.signOutDevice();
+        currentRole = 'citizen';
+        showMessage('Demo role verification failed.');
+        return;
+      }
+
+      widget.onLogin(context);
+    } catch (e) {
+      showMessage('Tester error: $e');
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   Future<void> loginUser() async {
@@ -49,14 +138,31 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => isLoading = true);
 
     try {
-      final success = await client.account.login(
+      final authSuccess = await client.account.login(
         emailController.text.trim(),
         passwordController.text,
       );
 
       if (!mounted) return;
 
-      if (success) {
+      if (authSuccess != null) {
+        await client.auth.updateSignedInUser(authSuccess);
+        await loadCurrentRole();
+
+        if (!mounted) return;
+
+        if (currentRole != selectedRole) {
+          await client.auth.signOutDevice();
+          currentRole = 'citizen';
+
+          showMessage(
+            isAdmin
+                ? 'This account does not have authority access.'
+                : 'This account is not a citizen account.',
+          );
+          return;
+        }
+
         widget.onLogin(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -76,14 +182,6 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() => isLoading = false);
       }
     }
-  }
-
-  // One-click tester login
-  Future<void> loginAsTester() async {
-    emailController.text = testerEmail;
-    passwordController.text = testerPassword;
-
-    await loginUser();
   }
 
   @override
@@ -179,7 +277,25 @@ class _LoginScreenState extends State<LoginScreen> {
                               height: 1.5,
                             ),
                           ),
-                          const SizedBox(height: 28),
+                          const SizedBox(height: 22),
+                          Row(
+                            children: [
+                              roleCard(
+                                role: 'citizen',
+                                title: 'Citizen',
+                                subtitle: 'Report & track',
+                                icon: Icons.people_outline,
+                              ),
+                              const SizedBox(width: 12),
+                              roleCard(
+                                role: 'admin',
+                                title: 'Authority',
+                                subtitle: 'Manage & resolve',
+                                icon: Icons.admin_panel_settings_outlined,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
                           const Text(
                             'Email Address',
                             style: TextStyle(
@@ -267,8 +383,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                         strokeWidth: 2,
                                       ),
                                     )
-                                  : const Text(
-                                      'Login',
+                                  : Text(
+                                      isAdmin
+                                          ? 'Sign In as Admin'
+                                          : 'Sign In as Citizen',
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
@@ -279,66 +397,81 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           const SizedBox(height: 14),
 
-                          // One-click tester button
-                          SizedBox(
-                            height: 52,
-                            child: OutlinedButton.icon(
-                              onPressed:
-                                  isLoading ? null : loginAsTester,
-                              icon: const Icon(
-                                Icons.verified_user_outlined,
-                              ),
-                              label: const Text(
-                                'Continue as Tester',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: darkGreen,
-                                side: const BorderSide(
-                                  color: green,
-                                  width: 1.3,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                          ),
-
                           const SizedBox(height: 22),
 
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Flexible(
-                                child: Text(
-                                  "Don't have an account?",
-                                  style: TextStyle(fontSize: 13),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const RegistrationScreen(),
-                                    ),
-                                  );
-                                },
-                                child: const Text(
-                                  'Create Account',
-                                  style: TextStyle(
-                                    color: green,
-                                    fontWeight: FontWeight.bold,
+                          const SizedBox(height: 18),
+                          const Divider(),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'QUICK DEMO ACCESS',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: isLoading
+                                ? null
+                                : () => demoLogin('citizen'),
+                            icon: const Icon(Icons.people_outline),
+                            label: const Text(
+                              'Login as Tester — Citizen',
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: green,
+                              padding: const EdgeInsets.all(14),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: isLoading
+                                ? null
+                                : () => demoLogin('admin'),
+                            icon: const Icon(
+                              Icons.admin_panel_settings_outlined,
+                            ),
+                            label: const Text(
+                              'Login as Tester — Admin',
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: darkGreen,
+                              padding: const EdgeInsets.all(14),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (!isAdmin)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Flexible(
+                                  child: Text(
+                                    "Don't have an account?",
+                                    style: TextStyle(fontSize: 13),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const RegistrationScreen(),
+                                      ),
+                                    );
+                                  },
+                                  child: const Text(
+                                    'Create Account',
+                                    style: TextStyle(
+                                      color: green,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                         ],
                       ),
                     ),

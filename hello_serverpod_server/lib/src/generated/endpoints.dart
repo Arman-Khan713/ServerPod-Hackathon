@@ -125,6 +125,35 @@ class Endpoints extends _is.EndpointDispatch {
                     params['password'],
                   ),
         ),
+        'demoLogin': _is.MethodConnector(
+          name: 'demoLogin',
+          params: {
+            'role': _is.ParameterDescription(
+              name: 'role',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['account'] as _izzfgwyn.AccountEndpoint).demoLogin(
+                    session,
+                    params['role'],
+                  ),
+        ),
+        'getRole': _is.MethodConnector(
+          name: 'getRole',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['account'] as _izzfgwyn.AccountEndpoint)
+                  .getRole(session),
+        ),
       },
     );
     connectors['emailIdp'] = _is.EndpointConnector(
@@ -540,6 +569,31 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['report'] as _iqte9uvc.ReportEndpoint)
                   .getReports(session),
+        ),
+        'getNearbyReports': _is.MethodConnector(
+          name: 'getNearbyReports',
+          params: {
+            'latitude': _is.ParameterDescription(
+              name: 'latitude',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'longitude': _is.ParameterDescription(
+              name: 'longitude',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['report'] as _iqte9uvc.ReportEndpoint)
+                  .getNearbyReports(
+                    session,
+                    params['latitude'],
+                    params['longitude'],
+                  ),
         ),
         'updateStatus': _is.MethodConnector(
           name: 'updateStatus',

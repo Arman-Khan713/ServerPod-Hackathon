@@ -21,7 +21,9 @@ abstract class UserAccount
     required this.email,
     required this.passwordHash,
     required this.createdAt,
-  });
+    String? role,
+    this.authUserId,
+  }) : role = role ?? 'citizen';
 
   factory UserAccount({
     int? id,
@@ -29,6 +31,8 @@ abstract class UserAccount
     required String email,
     required String passwordHash,
     required DateTime createdAt,
+    String? role,
+    _is.UuidValue? authUserId,
   }) = _UserAccountImpl;
 
   factory UserAccount.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -40,6 +44,12 @@ abstract class UserAccount
       createdAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
+      role: jsonSerialization['role'] as String?,
+      authUserId: jsonSerialization['authUserId'] == null
+          ? null
+          : _is.UuidValueJsonExtension.fromJson(
+              jsonSerialization['authUserId'],
+            ),
     );
   }
 
@@ -58,6 +68,10 @@ abstract class UserAccount
 
   DateTime createdAt;
 
+  String role;
+
+  _is.UuidValue? authUserId;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -70,6 +84,8 @@ abstract class UserAccount
     String? email,
     String? passwordHash,
     DateTime? createdAt,
+    String? role,
+    _is.UuidValue? authUserId = const _is.$UndefinedUuidValue(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -80,6 +96,8 @@ abstract class UserAccount
       'email': email,
       'passwordHash': passwordHash,
       'createdAt': createdAt.toJson(),
+      'role': role,
+      if (authUserId != null) 'authUserId': authUserId?.toJson(),
     };
   }
 
@@ -92,6 +110,8 @@ abstract class UserAccount
       'email': email,
       'passwordHash': passwordHash,
       'createdAt': createdAt.toJson(),
+      'role': role,
+      if (authUserId != null) 'authUserId': authUserId?.toJson(),
     };
   }
 
@@ -132,12 +152,16 @@ class _UserAccountImpl extends UserAccount {
     required String email,
     required String passwordHash,
     required DateTime createdAt,
+    String? role,
+    _is.UuidValue? authUserId,
   }) : super._(
          id: id,
          name: name,
          email: email,
          passwordHash: passwordHash,
          createdAt: createdAt,
+         role: role,
+         authUserId: authUserId,
        );
 
   /// Returns a shallow copy of this [UserAccount]
@@ -150,6 +174,8 @@ class _UserAccountImpl extends UserAccount {
     String? email,
     String? passwordHash,
     DateTime? createdAt,
+    String? role,
+    _is.UuidValue? authUserId = const _is.$UndefinedUuidValue(),
   }) {
     return UserAccount(
       id: id is int? ? id : this.id,
@@ -157,6 +183,10 @@ class _UserAccountImpl extends UserAccount {
       email: email ?? this.email,
       passwordHash: passwordHash ?? this.passwordHash,
       createdAt: createdAt ?? this.createdAt,
+      role: role ?? this.role,
+      authUserId: authUserId is _is.UndefinedSentinel
+          ? this.authUserId
+          : authUserId,
     );
   }
 }
@@ -184,6 +214,18 @@ class UserAccountUpdateTable extends _is.UpdateTable<UserAccountTable> {
         table.createdAt,
         value,
       );
+
+  _is.ColumnValue<String, String> role(String value) => _is.ColumnValue(
+    table.role,
+    value,
+  );
+
+  _is.ColumnValue<_is.UuidValue, _is.UuidValue> authUserId(
+    _is.UuidValue? value,
+  ) => _is.ColumnValue(
+    table.authUserId,
+    value,
+  );
 }
 
 class UserAccountTable extends _is.Table<int?> {
@@ -205,6 +247,15 @@ class UserAccountTable extends _is.Table<int?> {
       'createdAt',
       this,
     );
+    role = _is.ColumnString(
+      'role',
+      this,
+      hasDefault: true,
+    );
+    authUserId = _is.ColumnUuid(
+      'authUserId',
+      this,
+    );
   }
 
   late final UserAccountUpdateTable updateTable;
@@ -217,6 +268,10 @@ class UserAccountTable extends _is.Table<int?> {
 
   late final _is.ColumnDateTime createdAt;
 
+  late final _is.ColumnString role;
+
+  late final _is.ColumnUuid authUserId;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -224,6 +279,8 @@ class UserAccountTable extends _is.Table<int?> {
     email,
     passwordHash,
     createdAt,
+    role,
+    authUserId,
   ];
 }
 

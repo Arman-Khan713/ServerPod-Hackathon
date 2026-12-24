@@ -1,55 +1,145 @@
+import 'dart:math' as math;
 
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 
 class ReportEndpoint extends Endpoint {
-  // Submit a new civic issue.
-  
-Future<Report> createReport(
-  Session session,
-  String title,
-  String description,
-  String category,
-  String location,
-  String? photoBase64,
-  double? latitude,
-  double? longitude,
-) async {
-  if (title.trim().isEmpty ||
-      description.trim().isEmpty ||
-      category.trim().isEmpty ||
-      location.trim().isEmpty) {
-    throw ArgumentError('All fields are required.');
+  static const double nearbyRadiusKm = 10;
+
+  Future<UserAccount> _requireAccount(Session session) async {
+    final auth = session.authenticated;
+
+    if (auth == null) {
+      throw StateError('Authentication required.');
+    }
+
+    final userId = UuidValue.fromString(auth.userIdentifier);
+
+    final account = await UserAccount.db.findFirstRow(
+      session,
+      where: (t) => t.authUserId.equals(userId),
+    );
+
+    if (account == null) {
+      throw StateError('Account not found.');
+    }
+
+    return account;
   }
 
-  return Report.db.insertRow(
-    session,
-    Report(
-      title: title.trim(),
-      description: description.trim(),
-      category: category.trim(),
-      location: location.trim(),
-      status: 'Pending',
-      createdAt: DateTime.now().toUtc(),
-      photoBase64: photoBase64,
-      latitude: latitude,
-      longitude: longitude,
-    ),
-  );
-}
+  Future<void> _requireAdmin(Session session) async {
+    final account = await _requireAccount(session);
 
+    if (account.role != 'admin') {
+      throw StateError('Access denied: administrators only.');
+    }
+  }
 
-  // Get all civic reports.
+  Future<Report> createReport(
+    Session session,
+    String title,
+    String description,
+    String category,
+    String location,
+    String? photoBase64,
+    double? latitude,
+    double? longitude,
+  ) async {
+    await _requireAccount(session);
+
+    if (title.trim().isEmpty ||
+        description.trim().isEmpty ||
+        category.trim().isEmpty ||
+        location.trim().isEmpty) {
+      throw ArgumentError('All fields are required.');
+    }
+
+    return Report.db.insertRow(
+      session,
+      Report(
+        title: title.trim(),
+        description: description.trim(),
+        category: category.trim(),
+        location: location.trim(),
+        status: 'Pending',
+        createdAt: DateTime.now().toUtc(),
+        photoBase64: photoBase64,
+        latitude: latitude,
+        longitude: longitude,
+      ),
+    );
+  }
+
   Future<List<Report>> getReports(Session session) async {
+    await _requireAdmin(session);
+
     return Report.db.find(session);
   }
 
-  // Update the status of a report.
+  Future<List<Report>> getNearbyReports(
+    Session session,
+    double latitude,
+    double longitude,
+  ) async {
+    await _requireAccount(session);
+
+    if (!latitude.isFinite ||
+        !longitude.isFinite ||
+        latitude.abs() > 90 ||
+        longitude.abs() > 180) {
+      throw ArgumentError('Invalid coordinates.');
+    }
+
+    final latDelta = nearbyRadiusKm / 111.0;
+
+    final candidates = await Report.db.find(
+      session,
+      where: (t) =>
+          t.latitude.notEquals(null) &
+          t.longitude.notEquals(null) &
+          (t.latitude >= latitude - latDelta) &
+          (t.latitude <= latitude + latDelta),
+    );
+
+    return candidates.where((report) {
+      final lat = report.latitude;
+      final lon = report.longitude;
+
+      if (lat == null || lon == null) return false;
+
+      return _distanceKm(latitude, longitude, lat, lon)
+          <= nearbyRadiusKm;
+    }).toList();
+  }
+
+  double _distanceKm(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
+    double radians(double value) => value * math.pi / 180;
+
+    final dLat = radians(lat2 - lat1);
+    final dLon = radians(lon2 - lon1);
+
+    final a = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(radians(lat1)) *
+            math.cos(radians(lat2)) *
+            math.pow(math.sin(dLon / 2), 2);
+
+    final clamped = (a as num).toDouble().clamp(0.0, 1.0);
+
+    return 6371 * 2 * math.asin(math.sqrt(clamped));
+  }
+
   Future<Report> updateStatus(
     Session session,
     int reportId,
     String newStatus,
   ) async {
+    await _requireAdmin(session);
+
     const allowedStatuses = [
       'Pending',
       'In Progress',

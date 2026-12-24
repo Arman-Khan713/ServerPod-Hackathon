@@ -5,3 +5,5 @@ fields:
   email: String
   passwordHash: String
   createdAt: DateTime
+  role: String, defaultModel='citizen', defaultPersist='citizen'
+  authUserId: UuidValue?
