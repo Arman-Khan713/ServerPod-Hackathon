@@ -100,7 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
       final authSuccess = await client.account.demoLogin(role);
 
       if (authSuccess == null) {
-        showMessage('Unable to access the demo account.');
+        showMessage(
+          role == 'admin'
+              ? 'Authority demo access is currently disabled. Please sign in with your administrator credentials.'
+              : 'Citizen demo access is currently unavailable. Please try again later.',
+        );
         return;
       }
 

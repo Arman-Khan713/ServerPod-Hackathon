@@ -2,6 +2,7 @@ account:
   - register:
   - login:
   - demoLogin:
+  - isDemoCitizen:
   - getRole:
 emailIdp:
   - startOtpLogin:

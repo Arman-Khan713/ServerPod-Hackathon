@@ -63,6 +63,12 @@ class EndpointAccount extends _isc.EndpointRef {
         {'role': role},
       );
 
+  _ida.Future<bool> isDemoCitizen() => caller.callServerEndpoint<bool>(
+    'account',
+    'isDemoCitizen',
+    {},
+  );
+
   _ida.Future<String> getRole() => caller.callServerEndpoint<String>(
     'account',
     'getRole',

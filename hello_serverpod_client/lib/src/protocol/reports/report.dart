@@ -21,11 +21,12 @@ abstract class Report
     required this.category,
     required this.location,
     required this.status,
+    bool? isDemo,
     required this.createdAt,
     this.photoBase64,
     this.latitude,
     this.longitude,
-  });
+  }) : isDemo = isDemo ?? false;
 
   factory Report({
     int? id,
@@ -34,6 +35,7 @@ abstract class Report
     required String category,
     required String location,
     required String status,
+    bool? isDemo,
     required DateTime createdAt,
     String? photoBase64,
     double? latitude,
@@ -48,6 +50,9 @@ abstract class Report
       category: jsonSerialization['category'] as String,
       location: jsonSerialization['location'] as String,
       status: jsonSerialization['status'] as String,
+      isDemo: jsonSerialization['isDemo'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['isDemo']),
       createdAt: _isc.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
@@ -72,6 +77,8 @@ abstract class Report
 
   String status;
 
+  bool isDemo;
+
   DateTime createdAt;
 
   String? photoBase64;
@@ -90,6 +97,7 @@ abstract class Report
     String? category,
     String? location,
     String? status,
+    bool? isDemo,
     DateTime? createdAt,
     String? photoBase64,
     double? latitude,
@@ -105,6 +113,7 @@ abstract class Report
       'category': category,
       'location': location,
       'status': status,
+      'isDemo': isDemo,
       'createdAt': createdAt.toJson(),
       if (photoBase64 != null) 'photoBase64': photoBase64,
       if (latitude != null) 'latitude': latitude,
@@ -122,6 +131,7 @@ abstract class Report
       'category': category,
       'location': location,
       'status': status,
+      'isDemo': isDemo,
       'createdAt': createdAt.toJson(),
       if (photoBase64 != null) 'photoBase64': photoBase64,
       if (latitude != null) 'latitude': latitude,
@@ -145,6 +155,7 @@ class _ReportImpl extends Report {
     required String category,
     required String location,
     required String status,
+    bool? isDemo,
     required DateTime createdAt,
     String? photoBase64,
     double? latitude,
@@ -156,6 +167,7 @@ class _ReportImpl extends Report {
          category: category,
          location: location,
          status: status,
+         isDemo: isDemo,
          createdAt: createdAt,
          photoBase64: photoBase64,
          latitude: latitude,
@@ -173,6 +185,7 @@ class _ReportImpl extends Report {
     String? category,
     String? location,
     String? status,
+    bool? isDemo,
     DateTime? createdAt,
     Object? photoBase64 = _Undefined,
     Object? latitude = _Undefined,
@@ -185,6 +198,7 @@ class _ReportImpl extends Report {
       category: category ?? this.category,
       location: location ?? this.location,
       status: status ?? this.status,
+      isDemo: isDemo ?? this.isDemo,
       createdAt: createdAt ?? this.createdAt,
       photoBase64: photoBase64 is String? ? photoBase64 : this.photoBase64,
       latitude: latitude is double? ? latitude : this.latitude,

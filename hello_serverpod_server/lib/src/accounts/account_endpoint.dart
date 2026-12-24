@@ -14,6 +14,11 @@ class AccountEndpoint extends Endpoint {
   ) async {
     final cleanEmail = email.trim().toLowerCase();
 
+    // Reserved exclusively for internally managed demo accounts.
+    if (cleanEmail.endsWith('@civiclens.invalid')) {
+      return false;
+    }
+
     if (name.trim().isEmpty || cleanEmail.isEmpty || password.length < 8) {
       throw ArgumentError(
         'Name, email and a password of at least 8 characters are required.',
@@ -137,6 +142,14 @@ class AccountEndpoint extends Endpoint {
       throw ArgumentError('Invalid demo role.');
     }
 
+    final roleSwitch = role == 'admin'
+        ? 'CIVICLENS_ADMIN_DEMO_ENABLED'
+        : 'CIVICLENS_CITIZEN_DEMO_ENABLED';
+
+    if (Platform.environment[roleSwitch] != 'true') {
+      return null;
+    }
+
     final email = role == 'admin'
         ? 'demo-admin@civiclens.invalid'
         : 'demo-citizen@civiclens.invalid';
@@ -168,7 +181,9 @@ class AccountEndpoint extends Endpoint {
         );
       }
 
-      if (account.role != role || account.authUserId == null) {
+      if (account.role != role ||
+          account.authUserId == null ||
+          account.passwordHash != 'DEMO_LOGIN_ONLY') {
         throw StateError('Invalid demo account configuration.');
       }
 
@@ -179,6 +194,28 @@ class AccountEndpoint extends Endpoint {
         transaction: transaction,
       );
     });
+  }
+
+  Future<bool> isDemoCitizen(Session session) async {
+    final authentication = session.authenticated;
+
+    if (authentication == null) {
+      throw StateError('Authentication required.');
+    }
+
+    final authUserId = UuidValue.fromString(
+      authentication.userIdentifier,
+    );
+
+    final account = await UserAccount.db.findFirstRow(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+    );
+
+    return account != null &&
+        account.role == 'citizen' &&
+        account.email == 'demo-citizen@civiclens.invalid' &&
+        account.passwordHash == 'DEMO_LOGIN_ONLY';
   }
 
   Future<String> getRole(Session session) async {

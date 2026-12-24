@@ -6,6 +6,12 @@ import '../generated/protocol.dart';
 class ReportEndpoint extends Endpoint {
   static const double nearbyRadiusKm = 10;
 
+  static const String demoCitizenEmail = 'demo-citizen@civiclens.invalid';
+
+  static const String demoAdminEmail = 'demo-admin@civiclens.invalid';
+
+  static const String demoPasswordMarker = 'DEMO_LOGIN_ONLY';
+
   Future<UserAccount> _requireAccount(Session session) async {
     final auth = session.authenticated;
 
@@ -27,12 +33,27 @@ class ReportEndpoint extends Endpoint {
     return account;
   }
 
-  Future<void> _requireAdmin(Session session) async {
+  bool _isDemoAccount(UserAccount account) {
+    if (account.passwordHash != demoPasswordMarker) {
+      return false;
+    }
+
+    return (account.email == demoCitizenEmail && account.role == 'citizen') ||
+        (account.email == demoAdminEmail && account.role == 'admin');
+  }
+
+  bool _isDemoAdmin(UserAccount account) {
+    return _isDemoAccount(account) && account.role == 'admin';
+  }
+
+  Future<UserAccount> _requireAdmin(Session session) async {
     final account = await _requireAccount(session);
 
     if (account.role != 'admin') {
       throw StateError('Access denied: administrators only.');
     }
+
+    return account;
   }
 
   Future<Report> createReport(
@@ -45,7 +66,7 @@ class ReportEndpoint extends Endpoint {
     double? latitude,
     double? longitude,
   ) async {
-    await _requireAccount(session);
+    final account = await _requireAccount(session);
 
     if (title.trim().isEmpty ||
         description.trim().isEmpty ||
@@ -62,6 +83,7 @@ class ReportEndpoint extends Endpoint {
         category: category.trim(),
         location: location.trim(),
         status: 'Pending',
+        isDemo: _isDemoAccount(account),
         createdAt: DateTime.now().toUtc(),
         photoBase64: photoBase64,
         latitude: latitude,
@@ -71,7 +93,14 @@ class ReportEndpoint extends Endpoint {
   }
 
   Future<List<Report>> getReports(Session session) async {
-    await _requireAdmin(session);
+    final account = await _requireAdmin(session);
+
+    if (_isDemoAdmin(account)) {
+      return Report.db.find(
+        session,
+        where: (t) => t.isDemo.equals(true),
+      );
+    }
 
     return Report.db.find(session);
   }
@@ -81,7 +110,7 @@ class ReportEndpoint extends Endpoint {
     double latitude,
     double longitude,
   ) async {
-    await _requireAccount(session);
+    final account = await _requireAccount(session);
 
     if (!latitude.isFinite ||
         !longitude.isFinite ||
@@ -91,10 +120,12 @@ class ReportEndpoint extends Endpoint {
     }
 
     final latDelta = nearbyRadiusKm / 111.0;
+    final isDemo = _isDemoAccount(account);
 
     final candidates = await Report.db.find(
       session,
       where: (t) =>
+          t.isDemo.equals(isDemo) &
           t.latitude.notEquals(null) &
           t.longitude.notEquals(null) &
           (t.latitude >= latitude - latDelta) &
@@ -107,8 +138,7 @@ class ReportEndpoint extends Endpoint {
 
       if (lat == null || lon == null) return false;
 
-      return _distanceKm(latitude, longitude, lat, lon)
-          <= nearbyRadiusKm;
+      return _distanceKm(latitude, longitude, lat, lon) <= nearbyRadiusKm;
     }).toList();
   }
 
@@ -123,7 +153,8 @@ class ReportEndpoint extends Endpoint {
     final dLat = radians(lat2 - lat1);
     final dLon = radians(lon2 - lon1);
 
-    final a = math.pow(math.sin(dLat / 2), 2) +
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
         math.cos(radians(lat1)) *
             math.cos(radians(lat2)) *
             math.pow(math.sin(dLon / 2), 2);
@@ -138,7 +169,7 @@ class ReportEndpoint extends Endpoint {
     int reportId,
     String newStatus,
   ) async {
-    await _requireAdmin(session);
+    final account = await _requireAdmin(session);
 
     const allowedStatuses = [
       'Pending',
@@ -152,8 +183,8 @@ class ReportEndpoint extends Endpoint {
 
     final report = await Report.db.findById(session, reportId);
 
-    if (report == null) {
-      throw Exception('Report not found.');
+    if (report == null || (_isDemoAdmin(account) && !report.isDemo)) {
+      throw StateError('Report not found or access denied.');
     }
 
     report.status = newStatus;

@@ -144,6 +144,16 @@ class Endpoints extends _is.EndpointDispatch {
                     params['role'],
                   ),
         ),
+        'isDemoCitizen': _is.MethodConnector(
+          name: 'isDemoCitizen',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['account'] as _izzfgwyn.AccountEndpoint)
+                  .isDemoCitizen(session),
+        ),
         'getRole': _is.MethodConnector(
           name: 'getRole',
           params: {},

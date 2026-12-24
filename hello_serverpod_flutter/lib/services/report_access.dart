@@ -15,6 +15,16 @@ Future<List<Report>> fetchVisibleReports() async {
     return client.report.getReports();
   }
 
+  // Use a simulated location only for the authenticated demo citizen.
+  final isDemoCitizen = await client.account.isDemoCitizen();
+
+  if (isDemoCitizen) {
+    return client.report.getNearbyReports(
+      22.7196,
+      75.8577,
+    );
+  }
+
   final enabled = await Geolocator.isLocationServiceEnabled();
 
   if (!enabled) {
