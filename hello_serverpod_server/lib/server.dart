@@ -18,7 +18,7 @@ void run(List<String> args) async {
     mh.accessControlAllowOrigin =
         AccessControlAllowOriginHeader.origin(
       origin: Origin.parse(
-  'https://studious-halibut-vpgxg7wwvg5q26vp-8083.app.github.dev',
+  'https://civiclens-lite.serverpod.space',
 ),
     );
 
