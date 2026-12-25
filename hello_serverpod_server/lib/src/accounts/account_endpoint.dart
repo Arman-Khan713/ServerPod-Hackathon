@@ -130,10 +130,6 @@ class AccountEndpoint extends Endpoint {
     Session session,
     String role,
   ) async {
-    if (session.serverpod.runMode != 'development') {
-      throw StateError('Demo login is disabled.');
-    }
-
     if (Platform.environment['CIVICLENS_DEMO_ENABLED'] != 'true') {
       throw StateError('Demo login is disabled.');
     }
