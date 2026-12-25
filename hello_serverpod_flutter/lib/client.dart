@@ -7,7 +7,7 @@ import 'package:serverpod_flutter/serverpod_flutter.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 final serverUrl = Future.value(
-  'https://studious-halibut-vpgxg7wwvg5q26vp-8080.app.github.dev/',
+  'https://civiclens-lite.api.serverpod.space/',
 );
 
 late final Client client;
