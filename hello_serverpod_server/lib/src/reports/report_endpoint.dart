@@ -57,6 +57,9 @@ class ReportEndpoint extends Endpoint {
   }
 
   Report _withoutPhoto(Report report) {
+    // Restore existing demo evidence for reliable hackathon previews.
+    // Genuine report photos remain excluded from list responses.
+    if (report.isDemo) return report;
     return report.copyWith(photoBase64: null);
   }
 

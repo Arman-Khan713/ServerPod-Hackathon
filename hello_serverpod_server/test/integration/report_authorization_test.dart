@@ -224,6 +224,50 @@ void main() {
       );
     }
 
+    test('Demo authority receives existing inline photo', () async {
+      final admin = await createAccount(
+        'Demo Admin',
+        'demo-admin@civiclens.invalid',
+        'admin',
+        true,
+      );
+
+      await seedPhotoReport('Existing demo evidence', true);
+
+      final reports = await endpoints.report.getReports(
+        loginAs(admin),
+      );
+
+      final report = reports.singleWhere(
+        (r) => r.title == 'Existing demo evidence',
+      );
+
+      expect(report.photoBase64, 'TEST_PHOTO_DATA');
+    });
+
+    test('Demo citizen receives nearby existing inline photo', () async {
+      final citizen = await createAccount(
+        'Demo Citizen',
+        'demo-citizen@civiclens.invalid',
+        'citizen',
+        true,
+      );
+
+      await seedPhotoReport('Nearby demo evidence', true);
+
+      final reports = await endpoints.report.getNearbyReports(
+        loginAs(citizen),
+        22.7196,
+        75.8577,
+      );
+
+      final report = reports.singleWhere(
+        (r) => r.title == 'Nearby demo evidence',
+      );
+
+      expect(report.photoBase64, 'TEST_PHOTO_DATA');
+    });
+
     test('Unauthenticated user cannot access photo', () async {
       final report = await seedPhotoReport('Protected', false);
 
