@@ -126,6 +126,17 @@ class ReportEndpoint extends Endpoint {
       throw ArgumentError('Invalid coordinates.');
     }
 
+    // Demo citizens can see all shared hackathon demo reports,
+    // including reports outside the default demo location or without GPS.
+    if (_isDemoAccount(account) && account.role == 'citizen') {
+      final reports = await Report.db.find(
+        session,
+        where: (t) => t.isDemo.equals(true),
+      );
+      return reports.map(_withoutPhoto).toList();
+    }
+
+    // Genuine citizens retain location-based visibility.
     final latDelta = nearbyRadiusKm / 111.0;
     final isDemo = _isDemoAccount(account);
 

@@ -162,7 +162,7 @@ void main() {
       expect(reports.single.title, 'Demo report');
     });
 
-    test('Demo citizen sees only nearby demo reports', () async {
+    test('New demo reports appear for citizen and authority', () async {
       final citizen = await createAccount(
         'Demo Citizen',
         'demo-citizen@civiclens.invalid',
@@ -170,18 +170,71 @@ void main() {
         true,
       );
 
-      await seedReport('Nearby demo report', true);
-      await seedReport('Nearby genuine report', false);
+      final admin = await createAccount(
+        'Demo Authority',
+        'demo-admin@civiclens.invalid',
+        'admin',
+        true,
+      );
 
-      final reports = await endpoints.report.getNearbyReports(
+      final created = await endpoints.report.createReport(
+        loginAs(citizen),
+        'New demo pothole',
+        'Freshly submitted report',
+        'Roads',
+        'Outside Indore',
+        null,
+        26.2165554,
+        78.1459996,
+      );
+
+      final withoutGps = await endpoints.report.createReport(
+        loginAs(citizen),
+        'New demo report without GPS',
+        'Report without coordinates',
+        'Roads',
+        'Test location',
+        null,
+        null,
+        null,
+      );
+
+      final genuine = await seedReport('Private genuine report', false);
+
+      final citizenReports = await endpoints.report.getNearbyReports(
         loginAs(citizen),
         22.7196,
         75.8577,
       );
 
-      expect(reports, hasLength(1));
-      expect(reports.single.isDemo, isTrue);
-      expect(reports.single.title, 'Nearby demo report');
+      final adminReports = await endpoints.report.getReports(
+        loginAs(admin),
+      );
+
+      final expectedIds = {created.id, withoutGps.id};
+
+      expect(created.isDemo, isTrue);
+      expect(withoutGps.isDemo, isTrue);
+
+      expect(
+        citizenReports.map((r) => r.id).toSet(),
+        expectedIds,
+      );
+
+      expect(
+        adminReports.map((r) => r.id).toSet(),
+        expectedIds,
+      );
+
+      expect(
+        citizenReports.any((r) => r.id == genuine.id),
+        isFalse,
+      );
+
+      expect(
+        adminReports.any((r) => r.id == genuine.id),
+        isFalse,
+      );
     });
 
     test('Genuine admin sees demo and genuine reports', () async {
