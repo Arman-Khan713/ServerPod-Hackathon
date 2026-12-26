@@ -296,6 +296,15 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
     setState(() => _isSubmitting = true);
 
     try {
+      final isDemoCitizen = await client.account.isDemoCitizen();
+
+      if (isDemoCitizen) {
+        _latitude = 22.7196;
+        _longitude = 75.8577;
+      }
+
+      if (!mounted) return;
+
       if (_latitude != null && _longitude != null) {
         List<({dynamic report, double distance})>? duplicates;
 
