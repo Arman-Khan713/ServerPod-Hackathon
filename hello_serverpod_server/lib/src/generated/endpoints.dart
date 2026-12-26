@@ -605,6 +605,37 @@ class Endpoints extends _is.EndpointDispatch {
                     params['longitude'],
                   ),
         ),
+        'getReportPhoto': _is.MethodConnector(
+          name: 'getReportPhoto',
+          params: {
+            'reportId': _is.ParameterDescription(
+              name: 'reportId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'latitude': _is.ParameterDescription(
+              name: 'latitude',
+              type: _is.getType<double?>(),
+              nullable: true,
+            ),
+            'longitude': _is.ParameterDescription(
+              name: 'longitude',
+              type: _is.getType<double?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['report'] as _iqte9uvc.ReportEndpoint)
+                  .getReportPhoto(
+                    session,
+                    params['reportId'],
+                    params['latitude'],
+                    params['longitude'],
+                  ),
+        ),
         'updateStatus': _is.MethodConnector(
           name: 'updateStatus',
           params: {

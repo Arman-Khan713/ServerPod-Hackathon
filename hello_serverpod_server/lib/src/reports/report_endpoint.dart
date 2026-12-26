@@ -56,6 +56,10 @@ class ReportEndpoint extends Endpoint {
     return account;
   }
 
+  Report _withoutPhoto(Report report) {
+    return report.copyWith(photoBase64: null);
+  }
+
   Future<Report> createReport(
     Session session,
     String title,
@@ -95,14 +99,14 @@ class ReportEndpoint extends Endpoint {
   Future<List<Report>> getReports(Session session) async {
     final account = await _requireAdmin(session);
 
-    if (_isDemoAdmin(account)) {
-      return Report.db.find(
-        session,
-        where: (t) => t.isDemo.equals(true),
-      );
-    }
+    final reports = _isDemoAdmin(account)
+        ? await Report.db.find(
+            session,
+            where: (t) => t.isDemo.equals(true),
+          )
+        : await Report.db.find(session);
 
-    return Report.db.find(session);
+    return reports.map(_withoutPhoto).toList();
   }
 
   Future<List<Report>> getNearbyReports(
@@ -132,14 +136,64 @@ class ReportEndpoint extends Endpoint {
           (t.latitude <= latitude + latDelta),
     );
 
-    return candidates.where((report) {
-      final lat = report.latitude;
-      final lon = report.longitude;
+    return candidates
+        .where((report) {
+          final lat = report.latitude;
+          final lon = report.longitude;
 
-      if (lat == null || lon == null) return false;
+          if (lat == null || lon == null) return false;
 
-      return _distanceKm(latitude, longitude, lat, lon) <= nearbyRadiusKm;
-    }).toList();
+          return _distanceKm(latitude, longitude, lat, lon) <= nearbyRadiusKm;
+        })
+        .map(_withoutPhoto)
+        .toList();
+  }
+
+  Future<String?> getReportPhoto(
+    Session session,
+    int reportId,
+    double? latitude,
+    double? longitude,
+  ) async {
+    final account = await _requireAccount(session);
+    final report = await Report.db.findById(session, reportId);
+
+    if (report == null) {
+      throw StateError('Report not found or access denied.');
+    }
+
+    if (_isDemoAdmin(account) && !report.isDemo) {
+      throw StateError('Report not found or access denied.');
+    }
+
+    if (account.role != 'admin') {
+      // Genuine citizen photo access requires a stronger authorization model.
+      // Client-supplied GPS coordinates are not proof of physical presence.
+      if (!_isDemoAccount(account)) {
+        throw StateError('Report not found or access denied.');
+      }
+
+      if (report.isDemo != _isDemoAccount(account) ||
+          latitude == null ||
+          longitude == null ||
+          !latitude.isFinite ||
+          !longitude.isFinite ||
+          latitude.abs() > 90 ||
+          longitude.abs() > 180 ||
+          report.latitude == null ||
+          report.longitude == null ||
+          _distanceKm(
+                latitude,
+                longitude,
+                report.latitude!,
+                report.longitude!,
+              ) >
+              nearbyRadiusKm) {
+        throw StateError('Report not found or access denied.');
+      }
+    }
+
+    return report.photoBase64;
   }
 
   double _distanceKm(

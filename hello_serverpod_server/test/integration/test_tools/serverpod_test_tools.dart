@@ -1045,6 +1045,43 @@ class _ReportEndpoint {
     });
   }
 
+  _ida.Future<String?> getReportPhoto(
+    _ist.TestSessionBuilder sessionBuilder,
+    int reportId,
+    double? latitude,
+    double? longitude,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'report',
+            method: 'getReportPhoto',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'report',
+          methodName: 'getReportPhoto',
+          parameters: _ist.testObjectToJson({
+            'reportId': reportId,
+            'latitude': latitude,
+            'longitude': longitude,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<String?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<_ijarvf7h.Report> updateStatus(
     _ist.TestSessionBuilder sessionBuilder,
     int reportId,

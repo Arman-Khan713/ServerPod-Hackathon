@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'package:geolocator/geolocator.dart';
+import '../client.dart';
+import '../services/report_access.dart';
 import '../utils/report_priority.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:hello_serverpod_client/hello_serverpod_client.dart';
 
-class ReportDetailsScreen extends StatelessWidget {
+class ReportDetailsScreen extends StatefulWidget {
   final Report report;
 
   const ReportDetailsScreen({
@@ -13,12 +16,56 @@ class ReportDetailsScreen extends StatelessWidget {
     required this.report,
   });
 
+  @override
+  State<ReportDetailsScreen> createState() => _ReportDetailsScreenState();
+}
+
+class _ReportDetailsScreenState extends State<ReportDetailsScreen> {
+  late final Future<String?> _photoFuture;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _photoFuture = widget.report.photoBase64 != null
+        ? Future.value(widget.report.photoBase64)
+        : _loadPhoto();
+  }
+
+  Future<String?> _loadPhoto() async {
+    final id = widget.report.id;
+
+    if (id == null) return null;
+
+    double? latitude;
+    double? longitude;
+
+    if (currentRole != 'admin') {
+      final isDemo = await client.account.isDemoCitizen();
+
+      if (isDemo) {
+        latitude = 22.7196;
+        longitude = 75.8577;
+      } else {
+        final position = await Geolocator.getCurrentPosition();
+        latitude = position.latitude;
+        longitude = position.longitude;
+      }
+    }
+
+    return client.report.getReportPhoto(
+      id,
+      latitude,
+      longitude,
+    );
+  }
+
   static const Color green = Color(0xFF246B50);
   static const Color darkGreen = Color(0xFF174B38);
   static const Color background = Color(0xFFF4F7F5);
 
   Color get statusColor {
-    switch (report.status) {
+    switch (widget.report.status) {
       case 'Resolved':
         return Colors.green;
       case 'In Progress':
@@ -31,9 +78,9 @@ class ReportDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final priority = ReportPriority.calculate(
-      category: report.category,
-      status: report.status,
-      createdAt: report.createdAt,
+      category: widget.report.category,
+      status: widget.report.status,
+      createdAt: widget.report.createdAt,
     );
 
     final priorityColor = switch (priority.level) {
@@ -76,7 +123,7 @@ class ReportDetailsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          report.title,
+                          widget.report.title,
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
@@ -94,7 +141,7 @@ class ReportDetailsScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            report.status,
+                            widget.report.status,
                             style: TextStyle(
                               color: statusColor,
                               fontWeight: FontWeight.bold,
@@ -200,25 +247,25 @@ class ReportDetailsScreen extends StatelessWidget {
                 _detailCard(
                   Icons.category_outlined,
                   'Category',
-                  report.category,
+                  widget.report.category,
                 ),
 
                 _detailCard(
                   Icons.location_on_outlined,
                   'Address / Location',
-                  report.location,
+                  widget.report.location,
                 ),
 
                 _detailCard(
                   Icons.description_outlined,
                   'Description',
-                  report.description,
+                  widget.report.description,
                 ),
 
                 _detailCard(
                   Icons.calendar_today_outlined,
                   'Reported On',
-                  report.createdAt.toLocal().toString().substring(0, 16),
+                  widget.report.createdAt.toLocal().toString().substring(0, 16),
                 ),
 
                 const SizedBox(height: 12),
@@ -226,21 +273,47 @@ class ReportDetailsScreen extends StatelessWidget {
                 // PHOTO EVIDENCE
                 _sectionTitle('Photo Evidence'),
 
-                if (report.photoBase64 != null &&
-                    report.photoBase64!.isNotEmpty)
-                  _buildPhoto()
-                else
-                  _emptyCard(
-                    Icons.image_not_supported_outlined,
-                    'No photograph was uploaded.',
-                  ),
+                FutureBuilder<String?>(
+                  future: _photoFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(28),
+                          child: Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                      );
+                    }
+
+                    if (snapshot.hasError) {
+                      return _emptyCard(
+                        Icons.broken_image_outlined,
+                        'Unable to load photograph.',
+                      );
+                    }
+
+                    final photo = snapshot.data;
+
+                    if (photo == null || photo.isEmpty) {
+                      return _emptyCard(
+                        Icons.image_not_supported_outlined,
+                        'No photograph was uploaded.',
+                      );
+                    }
+
+                    return _buildPhoto(photo);
+                  },
+                ),
 
                 const SizedBox(height: 18),
 
                 // GPS INFORMATION
                 _sectionTitle('GPS Location'),
 
-                if (report.latitude != null && report.longitude != null) ...[
+                if (widget.report.latitude != null &&
+                    widget.report.longitude != null) ...[
                   Card(
                     elevation: 1,
                     shape: RoundedRectangleBorder(
@@ -269,11 +342,11 @@ class ReportDetailsScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 14),
                           SelectableText(
-                            'Latitude: ${report.latitude!.toStringAsFixed(6)}',
+                            'Latitude: ${widget.report.latitude!.toStringAsFixed(6)}',
                           ),
                           const SizedBox(height: 8),
                           SelectableText(
-                            'Longitude: ${report.longitude!.toStringAsFixed(6)}',
+                            'Longitude: ${widget.report.longitude!.toStringAsFixed(6)}',
                           ),
                         ],
                       ),
@@ -296,8 +369,8 @@ class ReportDetailsScreen extends StatelessWidget {
                       child: FlutterMap(
                         options: MapOptions(
                           initialCenter: LatLng(
-                            report.latitude!,
-                            report.longitude!,
+                            widget.report.latitude!,
+                            widget.report.longitude!,
                           ),
                           initialZoom: 16,
                         ),
@@ -311,8 +384,8 @@ class ReportDetailsScreen extends StatelessWidget {
                             markers: [
                               Marker(
                                 point: LatLng(
-                                  report.latitude!,
-                                  report.longitude!,
+                                  widget.report.latitude!,
+                                  widget.report.longitude!,
                                 ),
                                 width: 55,
                                 height: 55,
@@ -342,7 +415,7 @@ class ReportDetailsScreen extends StatelessWidget {
                 ] else
                   _emptyCard(
                     Icons.location_off_outlined,
-                    'GPS coordinates were not available for this report.',
+                    'GPS coordinates were not available for this widget.report.',
                   ),
 
                 const SizedBox(height: 30),
@@ -368,7 +441,7 @@ class ReportDetailsScreen extends StatelessWidget {
   }
 
   int get _currentTrackingStage {
-    switch (report.status) {
+    switch (widget.report.status) {
       case 'Resolved':
         return 3;
       case 'In Progress':
@@ -405,7 +478,7 @@ class ReportDetailsScreen extends StatelessWidget {
       ),
     ];
 
-    final submitted = report.createdAt.toLocal();
+    final submitted = widget.report.createdAt.toLocal();
     final submittedText =
         '${submitted.day.toString().padLeft(2, '0')}/'
         '${submitted.month.toString().padLeft(2, '0')}/'
@@ -705,9 +778,9 @@ class ReportDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPhoto() {
+  Widget _buildPhoto(String photo) {
     try {
-      final bytes = base64Decode(report.photoBase64!);
+      final bytes = base64Decode(photo);
 
       return Card(
         elevation: 2,

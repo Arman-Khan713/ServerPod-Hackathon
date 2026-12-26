@@ -1,7 +1,6 @@
 import '../services/report_access.dart';
 import 'report_details_screen.dart';
 import 'package:flutter/material.dart';
-import 'dart:convert';
 import '../client.dart';
 import '../utils/report_priority.dart';
 
@@ -370,24 +369,6 @@ class _AllReportsScreenState extends State<AllReportsScreen> {
                                 height: 1.4,
                               ),
                             ),
-                            if (report.photoBase64 != null &&
-                                report.photoBase64!.isNotEmpty) ...[
-                              const SizedBox(height: 14),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Image.memory(
-                                  base64Decode(report.photoBase64!),
-                                  width: double.infinity,
-                                  height: 180,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return const Text(
-                                      'Unable to load report photo',
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
                             const SizedBox(height: 15),
                             const Divider(),
                             const SizedBox(height: 8),

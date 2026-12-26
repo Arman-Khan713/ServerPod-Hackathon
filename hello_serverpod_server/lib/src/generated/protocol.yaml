@@ -27,4 +27,5 @@ report:
   - createReport:
   - getReports:
   - getNearbyReports:
+  - getReportPhoto:
   - updateStatus:

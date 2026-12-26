@@ -485,6 +485,20 @@ class EndpointReport extends _isc.EndpointRef {
     },
   );
 
+  _ida.Future<String?> getReportPhoto(
+    int reportId,
+    double? latitude,
+    double? longitude,
+  ) => caller.callServerEndpoint<String?>(
+    'report',
+    'getReportPhoto',
+    {
+      'reportId': reportId,
+      'latitude': latitude,
+      'longitude': longitude,
+    },
+  );
+
   _ida.Future<_i754k3c5.Report> updateStatus(
     int reportId,
     String newStatus,

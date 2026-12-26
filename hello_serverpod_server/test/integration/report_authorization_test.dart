@@ -202,5 +202,205 @@ void main() {
       expect(reports, hasLength(2));
       expect(reports.map((r) => r.isDemo).toSet(), {true, false});
     });
+
+    Future<Report> seedPhotoReport(
+      String title,
+      bool isDemo,
+    ) async {
+      return Report.db.insertRow(
+        sessionBuilder.build(),
+        Report(
+          title: title,
+          description: 'Photo authorization test',
+          category: 'Roads',
+          location: 'Indore',
+          status: 'Pending',
+          isDemo: isDemo,
+          createdAt: DateTime.now().toUtc(),
+          photoBase64: 'TEST_PHOTO_DATA',
+          latitude: 22.7196,
+          longitude: 75.8577,
+        ),
+      );
+    }
+
+    test('Unauthenticated user cannot access photo', () async {
+      final report = await seedPhotoReport('Protected', false);
+
+      await expectLater(
+        endpoints.report.getReportPhoto(
+          sessionBuilder,
+          report.id!,
+          null,
+          null,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('Demo admin can access demo photo', () async {
+      final admin = await createAccount(
+        'Demo Authority',
+        'demo-admin@civiclens.invalid',
+        'admin',
+        true,
+      );
+
+      final report = await seedPhotoReport('Demo', true);
+
+      final photo = await endpoints.report.getReportPhoto(
+        loginAs(admin),
+        report.id!,
+        null,
+        null,
+      );
+
+      expect(photo, 'TEST_PHOTO_DATA');
+    });
+
+    test('Demo admin cannot access genuine photo', () async {
+      final admin = await createAccount(
+        'Demo Authority',
+        'demo-admin@civiclens.invalid',
+        'admin',
+        true,
+      );
+
+      final report = await seedPhotoReport('Genuine', false);
+
+      await expectLater(
+        endpoints.report.getReportPhoto(
+          loginAs(admin),
+          report.id!,
+          null,
+          null,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('Genuine admin can access genuine photo', () async {
+      final admin = await createAccount(
+        'Authority',
+        'authority@test.invalid',
+        'admin',
+        false,
+      );
+
+      final report = await seedPhotoReport('Genuine', false);
+
+      final photo = await endpoints.report.getReportPhoto(
+        loginAs(admin),
+        report.id!,
+        null,
+        null,
+      );
+
+      expect(photo, 'TEST_PHOTO_DATA');
+    });
+
+    test('Demo citizen can access nearby demo photo', () async {
+      final citizen = await createAccount(
+        'Demo Citizen',
+        'demo-citizen@civiclens.invalid',
+        'citizen',
+        true,
+      );
+
+      final report = await seedPhotoReport('Demo', true);
+
+      final photo = await endpoints.report.getReportPhoto(
+        loginAs(citizen),
+        report.id!,
+        22.7196,
+        75.8577,
+      );
+
+      expect(photo, 'TEST_PHOTO_DATA');
+    });
+
+    test('Demo citizen cannot access genuine photo', () async {
+      final citizen = await createAccount(
+        'Demo Citizen',
+        'demo-citizen@civiclens.invalid',
+        'citizen',
+        true,
+      );
+
+      final report = await seedPhotoReport('Genuine', false);
+
+      await expectLater(
+        endpoints.report.getReportPhoto(
+          loginAs(citizen),
+          report.id!,
+          22.7196,
+          75.8577,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('Genuine citizen cannot access photo with matching GPS', () async {
+      final citizen = await createAccount(
+        'Citizen',
+        'citizen@test.invalid',
+        'citizen',
+        false,
+      );
+
+      final report = await seedPhotoReport('Protected', false);
+
+      await expectLater(
+        endpoints.report.getReportPhoto(
+          loginAs(citizen),
+          report.id!,
+          22.7196,
+          75.8577,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('Citizen cannot access distant photo', () async {
+      final citizen = await createAccount(
+        'Citizen',
+        'citizen@test.invalid',
+        'citizen',
+        false,
+      );
+
+      final report = await seedPhotoReport('Distant', false);
+
+      await expectLater(
+        endpoints.report.getReportPhoto(
+          loginAs(citizen),
+          report.id!,
+          23.2599,
+          77.4126,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('Citizen cannot access photo without coordinates', () async {
+      final citizen = await createAccount(
+        'Citizen',
+        'citizen@test.invalid',
+        'citizen',
+        false,
+      );
+
+      final report = await seedPhotoReport('Protected', false);
+
+      await expectLater(
+        endpoints.report.getReportPhoto(
+          loginAs(citizen),
+          report.id!,
+          null,
+          null,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
   }, ephemeralDatabase: true);
 }
