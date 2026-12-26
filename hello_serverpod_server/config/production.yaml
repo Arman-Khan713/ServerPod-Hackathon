@@ -51,6 +51,13 @@ sessionLogs:
 # `client.cookieAuth = true`. Requires `allowedOrigins`; browsers from
 # origins not in the list lose cross-origin access, including to public
 # endpoints.
+authCookie:
+  secure: true
+  sameSite: lax
+
+allowedOrigins:
+  - https://civiclens-lite.serverpod.space
+
 #authCookie:
 #  sameSite: lax # Defaults to "lax", options are "strict" or "none"
 #  #name: serverpod_auth # Defaults to "serverpod_auth"
